@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>株管理ツール</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#08090d; --bg2:#0f1117; --bg3:#161a24;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+  --text:#e8eaf0; --muted:#6b7280;
+  --accent:#e8c547; --accent2:#c9a832;
+  --green:#22c55e; --red:#ef4444; --blue:#3b82f6; --purple:#a855f7;
+  --font:'Noto Sans JP',sans-serif; --display:'Syne',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;}
+
+.header{position:sticky;top:0;z-index:200;background:rgba(8,9,13,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1.5rem;height:54px;gap:1rem;}
+.logo{font-family:var(--display);font-size:1.1rem;font-weight:800;color:var(--accent);white-space:nowrap;}
+.logo span{color:var(--muted);font-weight:400;font-size:0.7rem;margin-left:6px;}
+.nav-tabs{display:flex;gap:2px;}
+.nav-tab{background:none;border:none;cursor:pointer;color:var(--muted);font-family:var(--font);font-size:0.8rem;font-weight:500;padding:5px 12px;border-radius:6px;transition:all .18s;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.nav-tab:hover{color:var(--text);background:rgba(255,255,255,0.04);}
+.nav-tab.active{color:var(--accent);background:rgba(232,197,71,0.1);}
+
+.tab-content{display:none;} .tab-content.active{display:block;}
+.page{padding:1.5rem;max-width:1400px;margin:0 auto;}
+.grid-2{display:grid;grid-template-columns:360px 1fr;gap:1.5rem;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;}
+@media(max-width:900px){.grid-2{grid-template-columns:1fr;}.grid-4{grid-template-columns:repeat(2,1fr);}.grid-3{grid-template-columns:repeat(2,1fr);}}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1.3rem;}
+.card-title{font-family:var(--display);font-size:0.72rem;font-weight:700;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:1.1rem;display:flex;align-items:center;gap:7px;}
+.card-title i{color:var(--accent);}
+
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;}
+.stat-label{font-size:0.7rem;color:var(--muted);margin-bottom:.35rem;}
+.stat-value{font-family:var(--display);font-size:1.4rem;font-weight:800;color:var(--text);}
+
+.form-row{margin-bottom:.9rem;}
+.form-label{font-size:0.73rem;color:var(--muted);margin-bottom:4px;display:block;}
+input,select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:var(--font);font-size:0.83rem;padding:.5rem .75rem;outline:none;transition:border-color .15s;}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+select option{background:var(--bg3);}
+textarea{resize:vertical;min-height:60px;}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6rem;}
+
+.pills{display:flex;flex-wrap:wrap;gap:4px;}
+.pill{background:var(--bg3);border:1px solid var(--border2);border-radius:20px;padding:3px 11px;font-size:0.7rem;cursor:pointer;color:var(--muted);transition:all .15s;}
+.pill:hover{border-color:var(--accent);color:var(--accent);}
+.pill.active{background:rgba(232,197,71,0.15);border-color:var(--accent);color:var(--accent);font-weight:700;}
+
+.btn{display:inline-flex;align-items:center;gap:5px;padding:.5rem 1rem;border-radius:8px;font-family:var(--font);font-size:0.8rem;font-weight:600;cursor:pointer;border:none;transition:all .15s;}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--muted);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:var(--red);}
+.btn-full{width:100%;justify-content:center;}
+.btn-sm{padding:2px 9px;font-size:0.7rem;border-radius:5px;}
+
+.data-table{width:100%;border-collapse:collapse;font-size:0.82rem;}
+.data-table th{text-align:left;padding:.75rem .85rem;color:var(--muted);font-weight:500;font-size:0.7rem;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;}
+.data-table td{padding:.8rem .85rem;border-bottom:1px solid var(--border);vertical-align:middle;}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:rgba(255,255,255,0.02);}
+.ticker-tag{font-family:var(--display);font-weight:800;color:var(--accent);font-size:.95rem;cursor:pointer;}
+.ticker-tag:hover{text-decoration:underline;}
+
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:.65rem;font-weight:600;}
+.b-nisa{background:rgba(59,130,246,.15);color:var(--blue);border:1px solid rgba(59,130,246,.3);}
+.b-ideco{background:rgba(168,85,247,.15);color:var(--purple);border:1px solid rgba(168,85,247,.3);}
+.b-toku{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border2);}
+.b-inh{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+
+.pos{color:var(--green);} .neg{color:var(--red);} .dim{color:var(--muted);}
+
+.acc-bar{display:flex;gap:5px;margin-bottom:1.3rem;flex-wrap:wrap;}
+.chip{padding:4px 13px;border-radius:20px;font-size:.76rem;font-weight:600;cursor:pointer;border:1px solid var(--border2);color:var(--muted);transition:all .15s;background:none;}
+.chip:hover{border-color:var(--accent);color:var(--accent);}
+.chip.active{background:var(--accent);color:#000;border-color:var(--accent);}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:18px;padding:1.8rem;width:500px;max-width:95vw;max-height:90vh;overflow-y:auto;}
+.modal h3{font-family:var(--display);font-size:1rem;margin-bottom:1.2rem;}
+.modal-btns{display:flex;gap:.6rem;margin-top:1.3rem;}
+
+.chart-wrap{position:relative;height:220px;}
+.chart-tall{position:relative;height:360px;}
+
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.9rem;}
+.section-title{font-family:var(--display);font-size:.9rem;font-weight:800;}
+
+.empty{text-align:center;padding:2.5rem;color:var(--muted);border:2px dashed var(--border2);border-radius:12px;}
+.empty i{font-size:1.8rem;margin-bottom:.6rem;display:block;}
+
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;background:var(--bg3);border:1px solid var(--accent);border-radius:10px;padding:.7rem 1.1rem;font-size:.8rem;color:var(--accent);transform:translateY(20px);opacity:0;transition:all .3s;pointer-events:none;}
+.toast.show{transform:translateY(0);opacity:1;}
+
+.summary-row{display:flex;gap:1rem;margin-bottom:1.4rem;flex-wrap:wrap;}
+.summary-row .stat-card{flex:1;min-width:150px;}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:9px;}
+.sim-range{width:100%;height:5px;border-radius:5px;appearance:none;background:var(--bg3);border:none;padding:0;margin-top:4px;cursor:pointer;accent-color:var(--accent);}
+.sim-range::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 8px rgba(232,197,71,0.5);}
+.toggle-series{transition:all .15s;}
+.toggle-series.active{background:rgba(232,197,71,0.15);border-color:var(--accent);color:var(--accent);}
+.event-ev{padding:8px 10px;border-radius:8px;font-size:.75rem;border-left:3px solid var(--accent);background:rgba(255,255,255,.03);}
+.event-ev.crash{border-color:var(--red);background:rgba(239,68,68,.06);}
+.event-ev.ev-ideco{border-color:var(--green);background:rgba(34,197,94,.06);}
+.event-ev.ev-nisa{border-color:var(--purple);background:rgba(168,85,247,.06);}
+.event-ev.ev-wd{border-color:var(--accent);background:rgba(232,197,71,.06);}
+
+.inherit-box{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:7px 11px;font-size:.73rem;color:var(--red);margin-top:.5rem;}
+#tickerHint{font-size:.75rem;color:var(--green);margin-top:3px;min-height:14px;}
+
+.export-bar{display:flex;gap:.6rem;margin-bottom:1.2rem;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">株管理ツール <span>Flask 版 — データは Excel に自動保存</span></div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('input')" id="tab-input"><i class="fas fa-pen"></i> 入力</button>
+    <button class="nav-tab" onclick="switchTab('portfolio')" id="tab-portfolio"><i class="fas fa-chart-pie"></i> ポートフォリオ</button>
+    <button class="nav-tab" onclick="switchTab('dividend')" id="tab-dividend"><i class="fas fa-coins"></i> 配当金</button>
+    <button class="nav-tab" onclick="switchTab('future')" id="tab-future"><i class="fas fa-chart-line"></i> 将来設計</button>
+    <button class="nav-tab" onclick="switchTab('list')" id="tab-list"><i class="fas fa-list"></i> 保有リスト</button>
+  </nav>
+</header>
+
+<!-- ══════════════ TAB1: 入力 ══════════════ -->
+<div class="tab-content active" id="content-input">
+<div class="page">
+<div class="grid-2">
+
+  <div>
+    <div class="card">
+      <div class="card-title"><i class="fas fa-plus"></i> 新規取引を記録</div>
+
+      <div class="form-row">
+        <label class="form-label">資産クラス</label>
+        <div class="pills" id="pAsset">
+          <span class="pill active" data-v="株" onclick="setPill(this,'pAsset','hAsset');toggleAsset('株')">株</span>
+          <span class="pill" data-v="投信" onclick="setPill(this,'pAsset','hAsset');toggleAsset('投信')">投資信託</span>
+        </div>
+        <input type="hidden" id="hAsset" value="株">
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">取引種別</label>
+        <div class="pills" id="pAction">
+          <span class="pill active" data-v="買" onclick="setPill(this,'pAction','hAction');toggleAction('買')">買い</span>
+          <span class="pill" data-v="売" onclick="setPill(this,'pAction','hAction');toggleAction('売')">売り</span>
+          <span class="pill" data-v="相続" onclick="setPill(this,'pAction','hAction');toggleAction('相続')">相続</span>
+        </div>
+        <input type="hidden" id="hAction" value="買">
+        <div id="inheritBox" class="inherit-box" style="display:none">
+          <i class="fas fa-exclamation-triangle"></i> <strong>相続株:</strong> 評価用単価（相続時の時価）と税務用取得単価（被相続人の買値）を分けて入力してください。
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:.8rem 0;">
+
+      <div class="form-row">
+        <label class="form-label">銘柄コード / ティッカー</label>
+        <input type="text" id="fTicker" placeholder="例: 7203 / AAPL" oninput="onTickerInput()">
+        <div id="tickerHint"></div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">銘柄名</label>
+        <input type="text" id="fName" placeholder="例: トヨタ自動車">
+      </div>
+
+      <div class="form-row">
+        <div class="fg2">
+          <div>
+            <label class="form-label">証券会社</label>
+            <select id="fBroker">
+              <option>楽天</option><option>SBI</option><option>野村</option>
+              <option>大和</option><option>マネックス</option><option>その他</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">口座種別</label>
+            <select id="fAccType">
+              <option value="特定">特定口座</option>
+              <option value="NISA成長">NISA 成長</option>
+              <option value="NISA積立">NISA 積立</option>
+              <option value="iDeCo">iDeCo</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">取引日</label>
+        <input type="date" id="fDate">
+      </div>
+
+      <div class="form-row" id="rowBuyPrice">
+        <label class="form-label" id="lblBuyPrice">買値（単価）</label>
+        <input type="number" id="fBuyPrice" placeholder="¥">
+      </div>
+      <div id="rowEval" style="display:none" class="form-row">
+        <label class="form-label">評価用単価（相続時の時価）</label>
+        <input type="number" id="fEvalPrice" placeholder="相続時の株価">
+      </div>
+      <div id="rowTax" style="display:none" class="form-row">
+        <label class="form-label">税務用取得単価（被相続人の買値）</label>
+        <input type="number" id="fTaxPrice" placeholder="元の買値">
+      </div>
+
+      <div class="form-row">
+        <div class="fg2">
+          <div>
+            <label class="form-label">数量（株数 / 口数）</label>
+            <input type="number" id="fShares" placeholder="0">
+          </div>
+          <div id="rowManual" style="display:none">
+            <label class="form-label">基準価額（投信）</label>
+            <input type="number" id="fManual" placeholder="手動入力">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">投資戦略</label>
+        <div class="pills" id="pStrategy">
+          <span class="pill active" data-v="長期" onclick="setPill(this,'pStrategy','hStrategy')">長期</span>
+          <span class="pill" data-v="中期" onclick="setPill(this,'pStrategy','hStrategy')">中期</span>
+          <span class="pill" data-v="短期" onclick="setPill(this,'pStrategy','hStrategy')">短期</span>
+          <span class="pill" data-v="配当" onclick="setPill(this,'pStrategy','hStrategy')">配当</span>
+          <span class="pill" data-v="優待" onclick="setPill(this,'pStrategy','hStrategy')">優待</span>
+          <span class="pill" data-v="ガチホ" onclick="setPill(this,'pStrategy','hStrategy')">ガチホ</span>
+        </div>
+        <input type="hidden" id="hStrategy" value="長期">
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">購入理由・メモ</label>
+        <textarea id="fReason" placeholder="なぜ買ったか？シナリオは？"></textarea>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="saveTrade()" style="margin-top:.3rem;">
+        <i class="fas fa-save"></i> 記録を保存
+      </button>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="section-head">
+        <div class="card-title" style="margin-bottom:0;"><i class="fas fa-history"></i> 最近の記録</div>
+        <div style="display:flex;gap:.5rem;">
+          <label class="btn btn-ghost btn-sm" style="cursor:pointer;"><i class="fas fa-file-import"></i> Excel読込<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(event)"></label>
+          <button class="btn btn-ghost btn-sm" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Excel出力</button>
+          <button class="btn btn-ghost btn-sm" onclick="refreshPrices()"><i class="fas fa-sync"></i> 株価更新</button>
+        </div>
+      </div>
+      <div id="recentList"><div class="empty"><i class="fas fa-inbox"></i>記録がありません</div></div>
+    </div>
+
+  </div>
+
+</div>
+</div>
+</div>
+
+<!-- ══════════════ TAB2: ポートフォリオ ══════════════ -->
+<div class="tab-content" id="content-portfolio">
+<div class="page">
+  <div class="acc-bar" id="pfAccBar">
+    <button class="chip active" data-a="ALL" onclick="selAcc(this,'pf')">全口座</button>
+    <button class="chip" data-a="特定" onclick="selAcc(this,'pf')">特定口座</button>
+    <button class="chip" data-a="NISA成長" onclick="selAcc(this,'pf')">NISA 成長</button>
+    <button class="chip" data-a="NISA積立" onclick="selAcc(this,'pf')">NISA 積立</button>
+    <button class="chip" data-a="iDeCo" onclick="selAcc(this,'pf')">iDeCo</button>
+  </div>
+  <div class="summary-row">
+    <div class="stat-card"><div class="stat-label">総評価額</div><div class="stat-value" id="sTotal">—</div></div>
+    <div class="stat-card"><div class="stat-label">含み損益</div><div class="stat-value" id="sUnreal">—</div></div>
+    <div class="stat-card"><div class="stat-label">確定損益（累計）</div><div class="stat-value" id="sReal">—</div></div>
+    <div class="stat-card"><div class="stat-label">保有銘柄数</div><div class="stat-value" id="sCnt">—</div></div>
+  </div>
+  <div class="grid-3" style="margin-bottom:1.4rem;">
+    <div class="card"><div class="card-title"><i class="fas fa-chart-pie"></i> 口座別配分</div><div class="chart-wrap"><canvas id="cAcc"></canvas></div></div>
+    <div class="card"><div class="card-title"><i class="fas fa-layer-group"></i> 資産クラス別</div><div class="chart-wrap"><canvas id="cAsset"></canvas></div></div>
+    <div class="card"><div class="card-title"><i class="fas fa-tag"></i> 戦略別</div><div class="chart-wrap"><canvas id="cStrat"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="section-head">
+      <div class="card-title" style="margin-bottom:0;"><i class="fas fa-table"></i> 保有銘柄</div>
+      <button class="btn btn-ghost btn-sm" onclick="refreshPrices()"><i class="fas fa-satellite-dish"></i> 株価更新</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>銘柄</th><th>口座</th><th>戦略</th><th>株数</th><th>取得単価</th><th>現在値</th><th>評価額</th><th>含み損益</th><th>損益率</th></tr></thead>
+        <tbody id="pfBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════ TAB3: 将来設計 ══════════════ -->
+<div class="tab-content" id="content-future">
+<div class="page" style="max-width:1500px;">
+
+  <!-- サマリー -->
+  <div class="summary-row" style="margin-bottom:1.4rem;">
+    <div class="stat-card" style="--accent-glow:rgba(56,189,248,0.1)"><div class="stat-label">30年後 総資産（中立）</div><div class="stat-value" id="sf-total" style="color:var(--blue)">—</div></div>
+    <div class="stat-card"><div class="stat-label">最高到達資産</div><div class="stat-value" id="sf-peak">—</div></div>
+    <div class="stat-card"><div class="stat-label">累計運用益</div><div class="stat-value pos" id="sf-gain">—</div></div>
+    <div class="stat-card"><div class="stat-label">iDeCo受取予定（10年後）</div><div class="stat-value" id="sf-ideco" style="color:var(--green)">—</div></div>
+    <div class="stat-card"><div class="stat-label">NISA上限到達</div><div class="stat-value" id="sf-nisalim" style="color:var(--purple)">—</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:400px 1fr;gap:1.5rem;align-items:start;">
+
+    <!-- 左: 設定パネル -->
+    <div style="display:flex;flex-direction:column;gap:1rem;position:sticky;top:62px;max-height:calc(100vh - 80px);overflow-y:auto;padding-right:4px;">
+
+      <!-- 現在の資産 -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-wallet"></i> 現在の資産（スタート値）</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
+          <label class="form-label" style="margin:0">保有株・投信（現在の評価額）</label>
+          <button class="btn btn-ghost btn-sm" onclick="syncSimFromPortfolio()"><i class="fas fa-sync"></i> 自動取得</button>
+        </div>
+        <input type="number" id="sf_stock" value="0" oninput="runSim()" style="margin-bottom:.6rem;">
+        <div class="fg3">
+          <div><label class="form-label">NISA残高</label><input type="number" id="sf_nisa_now" value="0" oninput="runSim()"></div>
+          <div><label class="form-label">iDeCo残高</label><input type="number" id="sf_ideco_now" value="0" oninput="runSim()"></div>
+          <div><label class="form-label">現金・その他</label><input type="number" id="sf_cash" value="0" oninput="runSim()"></div>
+        </div>
+      </div>
+
+      <!-- 口座別 利回り設定 -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-chart-line"></i> 口座別 期待利回り設定</div>
+        <div style="display:flex;flex-direction:column;gap:.6rem;">
+          <div>
+            <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">特定口座 (%)</label><span style="font-size:.78rem;color:var(--accent);font-weight:700" id="lbl_r_toku">9.0%</span></div>
+            <input type="range" min="0" max="20" step="0.1" value="9" id="r_toku" class="sim-range" oninput="updLbl('r_toku','lbl_r_toku');runSim()">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">NISA 成長投資枠 (%)</label><span style="font-size:.78rem;color:var(--accent);font-weight:700" id="lbl_r_nisa_g">7.0%</span></div>
+            <input type="range" min="0" max="20" step="0.1" value="7" id="r_nisa_g" class="sim-range" oninput="updLbl('r_nisa_g','lbl_r_nisa_g');runSim()">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">NISA 積立投資枠 (%)</label><span style="font-size:.78rem;color:var(--accent);font-weight:700" id="lbl_r_nisa_t">5.0%</span></div>
+            <input type="range" min="0" max="20" step="0.1" value="5" id="r_nisa_t" class="sim-range" oninput="updLbl('r_nisa_t','lbl_r_nisa_t');runSim()">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">iDeCo (%)</label><span style="font-size:.78rem;color:var(--accent);font-weight:700" id="lbl_r_ideco">5.0%</span></div>
+            <input type="range" min="0" max="20" step="0.1" value="5" id="r_ideco" class="sim-range" oninput="updLbl('r_ideco','lbl_r_ideco');runSim()">
+          </div>
+        </div>
+      </div>
+
+      <!-- NISA / iDeCo 積立設定 -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-piggy-bank"></i> 積立設定</div>
+        <div style="background:rgba(168,85,247,0.06);border:1px solid rgba(168,85,247,0.2);border-radius:8px;padding:.8rem;margin-bottom:.8rem;">
+          <div style="font-size:.72rem;color:var(--purple);font-weight:700;margin-bottom:.5rem;">NISA 積立投資枠</div>
+          <div class="fg2">
+            <div><label class="form-label">毎月積立額（円）</label><input type="number" id="nisa_monthly" value="50000" oninput="runSim()"></div>
+            <div><label class="form-label">現在の積立済合計</label><input type="number" id="nisa_used" value="0" placeholder="すでに使った枠" oninput="runSim()"></div>
+          </div>
+          <div style="font-size:.7rem;color:var(--muted);margin-top:.4rem;">
+            ※ NISA総枠上限 <strong style="color:var(--purple)">1,800万円</strong>（成長+積立）。積立枠上限 <strong style="color:var(--purple)">600万円</strong> 到達で積立停止。
+          </div>
+        </div>
+        <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:.8rem;">
+          <div style="font-size:.72rem;color:var(--green);font-weight:700;margin-bottom:.5rem;">iDeCo</div>
+          <div class="fg2">
+            <div><label class="form-label">毎月拠出額（円）</label><input type="number" id="ideco_monthly" value="23000" oninput="runSim()"></div>
+            <div><label class="form-label">拠出終了まで（年）</label><input type="number" id="ideco_years" value="10" min="1" max="30" oninput="runSim()"></div>
+          </div>
+          <div style="font-size:.7rem;color:var(--muted);margin-top:.4rem;">
+            ※ 拠出終了後も運用継続。<strong style="color:var(--green)">10年後</strong>から受け取り開始。受取後は現金扱い。
+          </div>
+        </div>
+      </div>
+
+      <!-- リスク・引き出し -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-bolt"></i> リスク・引き出し設定</div>
+        <div style="display:flex;flex-direction:column;gap:.7rem;">
+          <div>
+            <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">暴落発生サイクル（年）</label><span style="font-size:.78rem;color:var(--red);font-weight:700" id="lbl_crash_cyc">6年</span></div>
+            <input type="range" min="2" max="20" step="1" value="6" id="crash_cyc" class="sim-range" style="accent-color:var(--red)" oninput="document.getElementById('lbl_crash_cyc').textContent=this.value+'年';runSim()">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">暴落率 (%)</label><span style="font-size:.78rem;color:var(--red);font-weight:700" id="lbl_crash_rate">25%</span></div>
+            <input type="range" min="0" max="60" step="5" value="25" id="crash_rate" class="sim-range" style="accent-color:var(--red)" oninput="document.getElementById('lbl_crash_rate').textContent=this.value+'%';runSim()">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">定期引き出し（5年目〜 / 年）</label><span style="font-size:.78rem;color:var(--accent);font-weight:700" id="lbl_wd_ann">50万円</span></div>
+            <input type="range" min="0" max="5000000" step="100000" value="500000" id="wd_ann" class="sim-range" oninput="document.getElementById('lbl_wd_ann').textContent=fmtMan(this.value);runSim()">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">大型出費（5年おき）</label><span style="font-size:.78rem;color:var(--accent);font-weight:700" id="lbl_wd_big">150万円</span></div>
+            <input type="range" min="0" max="10000000" step="500000" value="1500000" id="wd_big" class="sim-range" oninput="document.getElementById('lbl_wd_big').textContent=fmtMan(this.value);runSim()">
+          </div>
+        </div>
+      </div>
+
+      <!-- 期間・シナリオ -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-clock"></i> 期間・シナリオ</div>
+        <div>
+          <div style="display:flex;justify-content:space-between;"><label class="form-label" style="margin:0">シミュレーション期間</label><span style="font-size:.78rem;color:var(--accent);font-weight:700" id="lbl_yrs">30年</span></div>
+          <input type="range" min="5" max="50" step="1" value="30" id="sim_yrs" class="sim-range" oninput="document.getElementById('lbl_yrs').textContent=this.value+'年';runSim()">
+        </div>
+        <div style="margin-top:.8rem;">
+          <label class="form-label">シナリオ（楽観/中立/保守 利回り補正）</label>
+          <div class="pills" id="pScen" style="margin-top:4px;">
+            <span class="pill" data-v="high" onclick="setPill(this,'pScen','hScen');runSim()">楽観 +2%</span>
+            <span class="pill active" data-v="mid" onclick="setPill(this,'pScen','hScen');runSim()">中立</span>
+            <span class="pill" data-v="low" onclick="setPill(this,'pScen','hScen');runSim()">保守 −2%</span>
+            <span class="pill" data-v="all" onclick="setPill(this,'pScen','hScen');runSim()">全て表示</span>
+          </div>
+          <input type="hidden" id="hScen" value="mid">
+        </div>
+      </div>
+
+    </div><!-- end left panel -->
+
+    <!-- 右: グラフ＆結果 -->
+    <div style="display:flex;flex-direction:column;gap:1.2rem;">
+
+      <!-- グラフ表示切替 -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:.5rem;">
+          <div class="card-title" style="margin:0;"><i class="fas fa-chart-area"></i> 資産構成の推移</div>
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:.7rem;color:var(--muted);">表示切替:</span>
+            <button class="btn btn-ghost btn-sm toggle-series active" data-s="特定" onclick="toggleSeries(this)">特定口座</button>
+            <button class="btn btn-ghost btn-sm toggle-series active" data-s="NISA成長" onclick="toggleSeries(this)">NISA成長</button>
+            <button class="btn btn-ghost btn-sm toggle-series active" data-s="NISA積立" onclick="toggleSeries(this)">NISA積立</button>
+            <button class="btn btn-ghost btn-sm toggle-series active" data-s="iDeCo" onclick="toggleSeries(this)">iDeCo</button>
+            <button class="btn btn-ghost btn-sm toggle-series active" data-s="現金" onclick="toggleSeries(this)">現金</button>
+          </div>
+        </div>
+        <div style="position:relative;height:380px;"><canvas id="cSimMain"></canvas></div>
+      </div>
+
+      <!-- イベント -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-calendar-alt"></i> 主要イベント</div>
+        <div id="sfEvents" style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;max-height:220px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- 年次テーブル -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-table"></i> 年次資産推移テーブル</div>
+        <div style="overflow-x:auto;max-height:300px;overflow-y:auto;">
+          <table class="data-table" id="sfTable">
+            <thead style="position:sticky;top:0;background:var(--bg2);">
+              <tr><th>年</th><th>特定口座</th><th>NISA成長</th><th>NISA積立</th><th>iDeCo</th><th>現金</th><th>合計</th><th>イベント</th></tr>
+            </thead>
+            <tbody id="sfTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- end right -->
+  </div>
+</div>
+</div>
+
+<!-- ══════════════ TAB3.5: 配当金 ══════════════ -->
+<div class="tab-content" id="content-dividend">
+<div class="page">
+
+  <!-- サマリーカード -->
+  <div class="summary-row" style="margin-bottom:1.4rem;">
+    <div class="stat-card"><div class="stat-label">年間配当予想（税引前）</div><div class="stat-value" id="dv-annual" style="color:var(--accent)">—</div></div>
+    <div class="stat-card"><div class="stat-label">年間配当（税引後・概算）</div><div class="stat-value pos" id="dv-after-tax">—</div></div>
+    <div class="stat-card"><div class="stat-label">月平均配当</div><div class="stat-value" id="dv-monthly">—</div></div>
+    <div class="stat-card"><div class="stat-label">ポートフォリオ平均利回り</div><div class="stat-value" id="dv-avg-yield">—</div></div>
+    <div class="stat-card"><div class="stat-label">配当データ取得済み銘柄</div><div class="stat-value" id="dv-fetched">—</div></div>
+  </div>
+
+  <div style="display:flex;gap:.6rem;margin-bottom:1.2rem;align-items:center;flex-wrap:wrap;">
+    <button class="btn btn-primary btn-sm" onclick="fetchAllDividends()"><i class="fas fa-satellite-dish"></i> 配当データ＋株価を一括取得</button>
+    <span id="dvFetchStatus" style="font-size:.75rem;color:var(--muted);"></span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:1.2rem;">
+
+    <!-- 銘柄別配当ランキング -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-trophy"></i> 配当金ランキング（年間予想）</div>
+      <div id="dvRanking"></div>
+    </div>
+
+    <!-- 配当カレンダー（四半期別） -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-calendar-alt"></i> 四半期別 配当受取予想</div>
+      <div style="position:relative;height:220px;"><canvas id="cDvQuarter"></canvas></div>
+      <div id="dvQuarterDetail" style="margin-top:.8rem;font-size:.75rem;color:var(--muted);"></div>
+    </div>
+
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+
+    <!-- 配当利回りグラフ -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-chart-bar"></i> 銘柄別 配当利回り</div>
+      <div style="position:relative;height:260px;"><canvas id="cDvYield"></canvas></div>
+    </div>
+
+    <!-- 配当額グラフ -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-coins"></i> 銘柄別 年間配当額（円）</div>
+      <div style="position:relative;height:260px;"><canvas id="cDvAmount"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- 配当明細テーブル -->
+  <div class="card" style="margin-top:1.2rem;">
+    <div class="card-title"><i class="fas fa-table"></i> 銘柄別 配当明細</div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr>
+          <th>銘柄</th><th>銘柄名</th><th>口座</th><th>株数</th>
+          <th>現在値</th><th>評価額</th>
+          <th>配当利回り</th><th>1株配当（年）</th><th>年間配当（税前）</th><th>年間配当（税後）</th>
+          <th>データ</th>
+        </tr></thead>
+        <tbody id="dvTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ══════════════ TAB4: 保有リスト ══════════════ -->
+<div class="tab-content" id="content-list">
+<div class="page">
+  <div class="acc-bar" id="lstAccBar">
+    <button class="chip active" data-a="ALL" onclick="selAcc(this,'lst')">全口座</button>
+    <button class="chip" data-a="特定" onclick="selAcc(this,'lst')">特定口座</button>
+    <button class="chip" data-a="NISA成長" onclick="selAcc(this,'lst')">NISA 成長</button>
+    <button class="chip" data-a="NISA積立" onclick="selAcc(this,'lst')">NISA 積立</button>
+    <button class="chip" data-a="iDeCo" onclick="selAcc(this,'lst')">iDeCo</button>
+  </div>
+  <div style="display:flex;gap:.6rem;margin-bottom:1.2rem;align-items:center;flex-wrap:wrap;">
+    <button class="chip active" id="stOpen" onclick="setStatus('OPEN')">保有中</button>
+    <button class="chip" id="stClosed" onclick="setStatus('CLOSED')">決済済</button>
+    <div style="margin-left:auto;display:flex;gap:.5rem;">
+      <button class="btn btn-ghost btn-sm" onclick="refreshPrices()"><i class="fas fa-satellite-dish"></i> 株価更新</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Excel出力</button>
+      <label class="btn btn-ghost btn-sm" style="cursor:pointer;"><i class="fas fa-file-import"></i> Excel読込<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(event)"></label>
+    </div>
+  </div>
+  <div class="card"><div style="overflow-x:auto;"><table class="data-table"><thead><tr id="lstHead"></tr></thead><tbody id="lstBody"></tbody></table></div></div>
+</div>
+</div>
+
+<!-- SELL MODAL -->
+<div class="modal-overlay" id="mSell">
+  <div class="modal">
+    <h3><i class="fas fa-hand-holding-usd" style="color:var(--red)"></i> 売却を記録</h3>
+    <input type="hidden" id="sellId">
+    <div class="form-row"><label class="form-label">売却株数（最大: <span id="maxSh">0</span>）</label><input type="number" id="sellSh"></div>
+    <div class="form-row"><label class="form-label">売却日</label><input type="date" id="sellDt"></div>
+    <div class="form-row"><label class="form-label">売却単価</label><input type="number" id="sellPr"></div>
+    <div class="form-row"><label class="form-label">売却理由</label><textarea id="sellReason" placeholder="目標達成？ロスカット？"></textarea></div>
+    <div class="modal-btns">
+      <button class="btn btn-danger" onclick="doSell()"><i class="fas fa-check"></i> 確定</button>
+      <button class="btn btn-ghost" onclick="closeM('mSell')">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="mEdit">
+  <div class="modal">
+    <h3><i class="fas fa-edit" style="color:var(--accent)"></i> 記録を修正</h3>
+    <input type="hidden" id="editId">
+    <div class="form-row"><label class="form-label">銘柄名</label><input type="text" id="eName"></div>
+    <div class="fg2" style="margin-bottom:.9rem;">
+      <div><label class="form-label">買値</label><input type="number" id="eBuyPr"></div>
+      <div><label class="form-label">株数</label><input type="number" id="eSh"></div>
+    </div>
+    <div class="fg2" style="margin-bottom:.9rem;">
+      <div><label class="form-label">評価用単価</label><input type="number" id="eEval"></div>
+      <div><label class="form-label">税務用単価</label><input type="number" id="eTax"></div>
+    </div>
+    <div class="form-row"><label class="form-label">手動価格（投信）</label><input type="number" id="eManual"></div>
+    <div class="form-row"><label class="form-label">購入理由・メモ</label><textarea id="eReason" style="min-height:70px;"></textarea></div>
+    <div class="modal-btns">
+      <button class="btn btn-primary" onclick="doEdit()"><i class="fas fa-save"></i> 保存</button>
+      <button class="btn btn-ghost" onclick="closeM('mEdit')">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="mDetail">
+  <div class="modal" style="width:580px;">
+    <div id="detailInner"></div>
+    <div class="modal-btns"><button class="btn btn-ghost" onclick="closeM('mDetail')">閉じる</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════ STORAGE ═══════════════
+// data stored in Flask/Excel
+
+
+
+const LS_KEY = 'kabu_trades_v1';
+const PRICE_API = 'price.php';   // 同じフォルダに置いたPHP
+function load() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { return []; } }
+function save(arr) { try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch {} }
+function loadPrices() { try { return JSON.parse(localStorage.getItem('kabu_prices') || '{}'); } catch { return {}; } }
+function savePrices(p) { try { localStorage.setItem('kabu_prices', JSON.stringify(p)); } catch {} }
+function loadDivs() { try { return JSON.parse(localStorage.getItem('kabu_divs') || '{}'); } catch { return {}; } }
+function saveDivs(d) { try { localStorage.setItem('kabu_divs', JSON.stringify(d)); } catch {} }
+
+// Flask API の代わり: 取引はブラウザ保存、株価だけ price.php から取得
+async function api(path, opt = {}) {
+  const body = opt.body ? JSON.parse(opt.body) : {};
+  const method = opt.method || 'GET';
+  let m;
+  if (path === '/api/trades' && method === 'GET') return load();
+  if (path === '/api/trades/add') {
+    const arr = load();
+    const id = arr.reduce((a, t) => Math.max(a, t.id || 0), 0) + 1;
+    arr.push({ ...body, id, status: 'OPEN' });
+    save(arr); return { ok: true, id };
+  }
+  if (path === '/api/trades/sell') {
+    const arr = load();
+    const t = arr.find(x => x.id === body.id);
+    if (!t) throw new Error('記録が見つかりません');
+    const sh = Math.min(parseFloat(body.shares) || t.shares, t.shares);
+    const sold = { ...t, shares: sh, status: 'CLOSED', action: '売',
+      sell_price: body.sell_price, sell_date: body.sell_date, sell_reason: body.sell_reason };
+    if (sh < t.shares) {
+      t.shares = t.shares - sh;
+      sold.id = arr.reduce((a, x) => Math.max(a, x.id || 0), 0) + 1;
+      arr.push(sold);
+    } else {
+      Object.assign(t, sold);
+    }
+    save(arr); return { ok: true };
+  }
+  if ((m = path.match(/^\/api\/trades\/(\d+)$/)) && method === 'PUT') {
+    const arr = load(); const t = arr.find(x => x.id === parseInt(m[1]));
+    if (!t) throw new Error('記録が見つかりません');
+    const num = v => (v === '' || v == null) ? null : parseFloat(v);
+    Object.assign(t, { name: body.name, buy_reason: body.buy_reason,
+      buy_price: num(body.buy_price) ?? t.buy_price, shares: num(body.shares) ?? t.shares,
+      eval_price: num(body.eval_price), tax_price: num(body.tax_price),
+      manual_price: num(body.manual_price) });
+    save(arr); return { ok: true };
+  }
+  if (path === '/api/prices' || path === '/api/dividends') {
+    const r = await fetch(PRICE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tickers: body.tickers }) });
+    if (!r.ok) throw new Error('price.php エラー ' + r.status);
+    const j = await r.json();
+    return path === '/api/prices' ? (j.prices || {}) : (j.dividends || {});
+  }
+  if ((m = path.match(/^\/api\/stock\/info\/(.+)$/))) {
+    const t = decodeURIComponent(m[1]);
+    const r = await fetch(PRICE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tickers: [t] }) });
+    const j = await r.json();
+    return { price: j.prices?.[t]?.price || 0, name: j.dividends?.[t]?.name || t };
+  }
+  throw new Error('未対応のAPI: ' + path);
+}
+
+let trades = load();
+let prices = loadPrices();  // { ticker: { price, change, changePct, updatedAt } }
+let divData = loadDivs();   // { ticker: { yield, perShare, frequency, exDates[], updatedAt } }
+let pfAcc = 'ALL', lstAcc = 'ALL', lstStatus = 'OPEN';
+let charts = {};
+
+// ═══════════════ INIT ═══════════════
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('fDate').value = today();
+  document.getElementById('sellDt').value = today();
+  render();
+});
+
+function today() { return new Date().toISOString().split('T')[0]; }
+function nextId() { return 0; }
+
+async function loadAndRender() {
+  trades = await api('/api/trades');
+  renderRecent(); renderPortfolio(); renderList(); renderDividend();
+}
+function render() {
+  renderRecent(); renderPortfolio(); renderList(); renderDividend();
+}
+
+// ═══════════════ PILL ═══════════════
+function setPill(el, grp, hid) {
+  document.querySelectorAll(`#${grp} .pill`).forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  const h = document.getElementById(hid);
+  if (h) h.value = el.dataset.v;
+}
+
+function toggleAction(v) {
+  const isInh = v === '相続';
+  const isSell = v === '売';
+  document.getElementById('inheritBox').style.display = isInh ? 'block' : 'none';
+  document.getElementById('rowEval').style.display = isInh ? 'block' : 'none';
+  document.getElementById('rowTax').style.display = isInh ? 'block' : 'none';
+  document.getElementById('lblBuyPrice').textContent = isSell ? '売値（単価）' : '買値（単価）';
+}
+
+function toggleAsset(v) {
+  document.getElementById('rowManual').style.display = v === '投信' ? 'block' : 'none';
+}
+
+// ═══════════════ TICKER LOOKUP ═══════════════
+let tkTimer;
+function onTickerInput() {
+  clearTimeout(tkTimer);
+  tkTimer = setTimeout(async () => {
+    const t = document.getElementById('fTicker').value.trim();
+    if (!t) return;
+    const hint = document.getElementById('tickerHint');
+    hint.style.color = 'var(--muted)';
+    hint.textContent = '取得中...';
+    try {
+      const d = await api(`/api/stock/info/${encodeURIComponent(t)}`);
+      if (d.price > 0) {
+        document.getElementById('fName').value = d.name || t;
+        hint.style.color = 'var(--green)';
+        hint.textContent = `✓ ${d.name}  ¥${fmt(d.price)}`;
+      } else { hint.style.color='var(--red)'; hint.textContent='銘柄が見つかりません（手動入力可）'; }
+    } catch { hint.style.color='var(--muted)'; hint.textContent='（銘柄名を手動入力してください）'; }
+  }, 600);
+}
+
+// ═══════════════ SAVE TRADE ═══════════════
+async function saveTrade() {
+  const ticker = document.getElementById('fTicker').value.trim().toUpperCase();
+  const shares = parseFloat(document.getElementById('fShares').value);
+  const action = document.getElementById('hAction').value;
+  const asset  = document.getElementById('hAsset').value;
+  const bp     = parseFloat(document.getElementById('fBuyPrice').value) || 0;
+  if (!ticker)              { toast('⚠️ 銘柄コードを入力してください'); return; }
+  if (!shares || shares<=0) { toast('⚠️ 株数を入力してください');       return; }
+  if (action === '売') {
+    const open = trades.find(t => t.ticker === ticker && t.status === 'OPEN');
+    if (!open) { toast('⚠️ 保有中の記録が見つかりません'); return; }
+    await api('/api/trades/sell', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ id: open.id, shares,
+        sell_price:  bp,
+        sell_date:   document.getElementById('fDate').value,
+        sell_reason: document.getElementById('fReason').value }) });
+    toast('✓ 売却を記録しました');
+  } else {
+    const ep = parseFloat(document.getElementById('fEvalPrice').value) || bp;
+    const tp = parseFloat(document.getElementById('fTaxPrice').value)  || bp;
+    await api('/api/trades/add', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        ticker, name: document.getElementById('fName').value,
+        broker:       document.getElementById('fBroker').value,
+        account_type: document.getElementById('fAccType').value,
+        asset_class: asset, action, shares,
+        buy_price: bp, eval_price: ep, tax_price: tp,
+        buy_date:   document.getElementById('fDate').value,
+        strategy:   document.getElementById('hStrategy').value,
+        buy_reason: document.getElementById('fReason').value,
+        manual_price: parseFloat(document.getElementById('fManual').value) || null,
+        notes: '' }) });
+    toast('✓ 記録を保存しました');
+  }
+  clearForm();
+  await loadAndRender();
+}
+
+function clearForm() {
+  ['fTicker','fName','fBuyPrice','fShares','fReason','fManual','fEvalPrice','fTaxPrice'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('tickerHint').textContent = '';
+  document.getElementById('fDate').value = today();
+}
+
+// ═══════════════ RECENT LIST ═══════════════
+function renderRecent() {
+  const el = document.getElementById('recentList');
+  const list = [...trades].reverse().slice(0, 12);
+  if (!list.length) { el.innerHTML = '<div class="empty"><i class="fas fa-inbox"></i>記録がありません</div>'; return; }
+  el.innerHTML = list.map(t => {
+    const pnl = t.status === 'CLOSED' ? (t.sell_price - t.buy_price) * t.shares : null;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:.65rem 0;border-bottom:1px solid var(--border);">
+      <div>
+        <span class="ticker-tag" onclick="openDetail('${t.ticker}')">${t.ticker}</span>
+        <span style="font-size:.7rem;color:var(--muted);margin-left:5px;">${t.name || ''}</span>
+        <div style="margin-top:2px;">${accBadge(t.account_type)} <span style="font-size:.65rem;color:var(--muted);">${t.status==='OPEN'?'保有中':'決済済'}</span></div>
+      </div>
+      <div style="text-align:right;font-size:.8rem;">
+        <div style="font-weight:600;">¥${fmt(t.buy_price)} × ${fmt(t.shares)}</div>
+        ${pnl!==null?`<div class="${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}¥${fmt(Math.round(pnl))}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════ PORTFOLIO ═══════════════
+function getOpen(acc) {
+  let f = trades.filter(t => t.status === 'OPEN');
+  if (acc !== 'ALL') f = f.filter(t => t.account_type === acc);
+  return f;
+}
+
+function renderPortfolio() {
+  const open = getOpen(pfAcc);
+  const closed = trades.filter(t => t.status === 'CLOSED');
+  let totalVal = 0, totalCost = 0, totalReal = 0;
+
+  open.forEach(t => {
+    const cp = cprice(t); const cost = t.eval_price || t.buy_price;
+    if (cp > 0) { totalVal += cp * t.shares; totalCost += cost * t.shares; }
+  });
+  closed.forEach(t => { totalReal += (t.sell_price - t.buy_price) * t.shares; });
+  const unreal = totalVal - totalCost;
+
+  document.getElementById('sTotal').textContent = '¥' + fmt(Math.round(totalVal));
+  const uEl = document.getElementById('sUnreal');
+  uEl.textContent = (unreal >= 0 ? '+' : '') + '¥' + fmt(Math.round(unreal));
+  uEl.className = 'stat-value ' + (unreal >= 0 ? 'pos' : 'neg');
+  const rEl = document.getElementById('sReal');
+  rEl.textContent = (totalReal >= 0 ? '+' : '') + '¥' + fmt(Math.round(totalReal));
+  rEl.className = 'stat-value ' + (totalReal >= 0 ? 'pos' : 'neg');
+  document.getElementById('sCnt').textContent = open.length;
+
+  pie('cAcc', groupBy(open, 'account_type', t => cprice(t) * t.shares));
+  pie('cAsset', groupBy(open, 'asset_class', t => cprice(t) * t.shares));
+  pie('cStrat', groupBy(open, 'strategy', t => cprice(t) * t.shares));
+
+  const tbody = document.getElementById('pfBody');
+  if (!open.length) { tbody.innerHTML = '<tr><td colspan="9"><div class="empty" style="border:none;">保有銘柄なし</div></td></tr>'; return; }
+  tbody.innerHTML = open.map(t => {
+    const cp = cprice(t), cost = t.eval_price || t.buy_price;
+    const ev = cp > 0 ? cp * t.shares : cost * t.shares;
+    const pnl = cp > 0 ? (cp - cost) * t.shares : 0;
+    const pct = cp > 0 && cost > 0 ? (cp - cost) / cost * 100 : 0;
+    const chgPct = prices[t.ticker]?.changePct;
+    const chgHtml = cp > 0 && chgPct != null
+      ? `<div class="${chgPct>=0?'pos':'neg'}" style="font-size:.68rem;">${chgPct>=0?'+':''}${chgPct.toFixed(1)}%</div>`
+      : '';
+    const dy = getDivYield(t.ticker);
+    return `<tr>
+      <td><span class="ticker-tag" onclick="openDetail('${t.ticker}')">${t.ticker}</span><div style="font-size:.7rem;color:var(--muted)">${t.name||''}</div></td>
+      <td>${accBadge(t.account_type)}</td>
+      <td><span style="font-size:.73rem;color:var(--muted)">${t.strategy||''}</span></td>
+      <td>${fmt(t.shares)}</td>
+      <td>¥${fmt(cost)}</td>
+      <td>${cp>0?`¥${fmt(cp)}${chgHtml}`:'<span class="dim">—</span>'}</td>
+      <td>¥${fmt(Math.round(ev))}</td>
+      <td class="${pnl>=0?'pos':'neg'}">${cp>0?(pnl>=0?'+':'')+' ¥'+fmt(Math.round(pnl)):'—'}</td>
+      <td class="${pct>=0?'pos':'neg'}">${cp>0?(pct>=0?'+':'')+pct.toFixed(1)+'%':'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════ LIST ═══════════════
+function renderList() {
+  let f = trades.filter(t => t.status === lstStatus);
+  if (lstAcc !== 'ALL') f = f.filter(t => t.account_type === lstAcc);
+  f.sort((a, b) => (b.id || 0) - (a.id || 0));
+
+  const head = document.getElementById('lstHead');
+  const body = document.getElementById('lstBody');
+
+  if (lstStatus === 'OPEN') {
+    head.innerHTML = '<th>銘柄</th><th>口座</th><th>戦略</th><th>取得日</th><th>株数</th><th>取得単価</th><th>現在値</th><th>含み損益</th><th>操作</th>';
+    body.innerHTML = f.length ? f.map(t => {
+      const cp = cprice(t), cost = t.eval_price || t.buy_price;
+      const pnl = cp > 0 ? (cp - cost) * t.shares : null;
+      return `<tr>
+        <td><span class="ticker-tag" onclick="openDetail('${t.ticker}')">${t.ticker}</span>
+            <div style="font-size:.7rem;color:var(--muted)">${t.name||''}</div>
+            ${t.action==='相続'?'<span class="badge b-inh">相続</span>':''}</td>
+        <td>${accBadge(t.account_type)}</td>
+        <td><span style="font-size:.72rem;color:var(--muted)">${t.strategy||''}</span></td>
+        <td style="font-size:.78rem;color:var(--muted)">${t.buy_date||''}</td>
+        <td>${fmt(t.shares)}</td>
+        <td>¥${fmt(t.buy_price)}</td>
+        <td>${cp>0?'¥'+fmt(cp):'<span class="dim">—</span>'}</td>
+        <td class="${pnl!=null?(pnl>=0?'pos':'neg'):''}">${pnl!=null?(pnl>=0?'+':'')+' ¥'+fmt(Math.round(pnl)):'—'}</td>
+        <td><div style="display:flex;gap:4px;">
+          <button class="btn btn-sm" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:var(--red);" onclick="openSell(${t.id})">売却</button>
+          <button class="btn btn-ghost btn-sm" onclick="openEdit(${t.id})"><i class="fas fa-edit"></i></button>
+          <button class="btn btn-danger btn-sm" onclick="delTrade(${t.id})"><i class="fas fa-trash"></i></button>
+        </div></td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="9"><div class="empty" style="border:none;padding:2rem;">保有銘柄なし</div></td></tr>';
+  } else {
+    head.innerHTML = '<th>銘柄</th><th>口座</th><th>取得日</th><th>売却日</th><th>株数</th><th>買値</th><th>売値</th><th>確定損益</th><th>操作</th>';
+    body.innerHTML = f.length ? f.map(t => {
+      const pnl = (t.sell_price - t.buy_price) * t.shares;
+      return `<tr>
+        <td><span class="ticker-tag">${t.ticker}</span><div style="font-size:.7rem;color:var(--muted)">${t.name||''}</div></td>
+        <td>${accBadge(t.account_type)}</td>
+        <td style="font-size:.78rem;color:var(--muted)">${t.buy_date||''}</td>
+        <td style="font-size:.78rem;color:var(--muted)">${t.sell_date||''}</td>
+        <td>${fmt(t.shares)}</td>
+        <td>¥${fmt(t.buy_price)}</td>
+        <td>¥${fmt(t.sell_price)}</td>
+        <td class="${pnl>=0?'pos':'neg'}">${pnl>=0?'+':''}¥${fmt(Math.round(pnl))}</td>
+        <td>
+          <button class="btn btn-ghost btn-sm" onclick="openDetail('${t.ticker}')"><i class="fas fa-search"></i></button>
+          <button class="btn btn-danger btn-sm" onclick="delTrade(${t.id})"><i class="fas fa-trash"></i></button>
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="9"><div class="empty" style="border:none;padding:2rem;">決済済の記録なし</div></td></tr>';
+  }
+}
+
+// ═══════════════ DETAIL ═══════════════
+function openDetail(ticker) {
+  const all = trades.filter(t => t.ticker === ticker).sort((a,b)=>(b.id||0)-(a.id||0));
+  const open = all.find(t => t.status === 'OPEN');
+  const cp = cprice(open || all[0]);
+  const cost = open ? (open.eval_price || open.buy_price) : 0;
+  const histHtml = all.map(h => {
+    const pnl = h.status==='CLOSED' ? (h.sell_price - h.buy_price) * h.shares : null;
+    return `<div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:.8rem;">
+      <div style="display:flex;justify-content:space-between;">
+        <span>${h.buy_date} <span class="badge ${h.status==='OPEN'?'b-nisa':'b-toku'}">${h.status==='OPEN'?'保有':'決済'}</span></span>
+        <span style="font-weight:600">${fmt(h.shares)}株</span>
+      </div>
+      <div style="color:var(--muted);margin-top:2px;display:flex;justify-content:space-between;">
+        <span>買 ¥${fmt(h.buy_price)}</span>
+        ${pnl!==null?`<span class="${pnl>=0?'pos':'neg'}">売 ¥${fmt(h.sell_price)} (${pnl>=0?'+':''}¥${fmt(Math.round(pnl))})</span>`:''}
+      </div>
+      ${h.buy_reason?`<div style="margin-top:3px;font-size:.72rem;background:var(--bg3);padding:5px 8px;border-radius:5px;">${h.buy_reason}</div>`:''}
+      ${h.sell_reason?`<div style="margin-top:3px;font-size:.72rem;background:rgba(239,68,68,.06);padding:5px 8px;border-radius:5px;color:var(--red)">売却理由: ${h.sell_reason}</div>`:''}
+    </div>`;
+  }).join('');
+
+  document.getElementById('detailInner').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.3rem;">
+      <div>
+        <div style="font-family:var(--display);font-size:1.8rem;font-weight:800;color:var(--accent)">${ticker}</div>
+        <div style="font-size:.85rem;color:var(--muted)">${(open||all[0])?.name||''}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:.7rem;color:var(--muted)">現在価格</div>
+        <div style="font-family:var(--display);font-size:1.6rem;font-weight:800">¥${fmt(cp)}</div>
+        ${open&&cp>0?`<div class="${(cp-cost)>=0?'pos':'neg'}" style="font-size:.8rem;">${(cp-cost)>=0?'+':''}¥${fmt(Math.round((cp-cost)*open.shares))} (${((cp-cost)/cost*100).toFixed(1)}%)</div>`:''}
+      </div>
+    </div>
+    <div style="font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:.6rem;letter-spacing:.08em;">売買履歴</div>
+    <div style="max-height:260px;overflow-y:auto;">${histHtml}</div>
+    ${open?`<div style="margin-top:.8rem;"><button class="btn btn-ghost btn-sm" onclick="closeM('mDetail');openEdit(${open.id})"><i class="fas fa-edit"></i> 記録を修正</button></div>`:''}
+  `;
+  openM('mDetail');
+}
+
+// ═══════════════ SELL ═══════════════
+function openSell(id) {
+  const t = trades.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('sellId').value = id;
+  document.getElementById('maxSh').textContent = fmt(t.shares);
+  document.getElementById('sellSh').value = t.shares;
+  document.getElementById('sellDt').value = today();
+  document.getElementById('sellPr').value = '';
+  document.getElementById('sellReason').value = '';
+  openM('mSell');
+}
+
+async function doSell() {
+  const id = parseInt(document.getElementById('sellId').value);
+  const sp = parseFloat(document.getElementById('sellPr').value);
+  if (!sp) { toast('⚠️ 売値を入力してください'); return; }
+  await api('/api/trades/sell', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ id,
+      shares:      parseFloat(document.getElementById('sellSh').value),
+      sell_price:  sp,
+      sell_date:   document.getElementById('sellDt').value,
+      sell_reason: document.getElementById('sellReason').value }) });
+  closeM('mSell'); toast('✓ 売却を記録しました'); await loadAndRender();
+}
+
+// ═══════════════ EDIT ═══════════════
+function openEdit(id) {
+  const t = trades.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('editId').value = id;
+  document.getElementById('eName').value = t.name || '';
+  document.getElementById('eBuyPr').value = t.buy_price || '';
+  document.getElementById('eSh').value = t.shares || '';
+  document.getElementById('eEval').value = t.eval_price || '';
+  document.getElementById('eTax').value = t.tax_price || '';
+  document.getElementById('eManual').value = t.manual_price || '';
+  document.getElementById('eReason').value = t.buy_reason || '';
+  openM('mEdit');
+}
+
+async function doEdit() {
+  const id = parseInt(document.getElementById('editId').value);
+  await api(`/api/trades/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      name:         document.getElementById('eName').value,
+      buy_price:    document.getElementById('eBuyPr').value,
+      shares:       document.getElementById('eSh').value,
+      eval_price:   document.getElementById('eEval').value,
+      tax_price:    document.getElementById('eTax').value,
+      manual_price: document.getElementById('eManual').value,
+      buy_reason:   document.getElementById('eReason').value }) });
+  closeM('mEdit'); toast('✓ 修正を保存しました'); await loadAndRender();
+}
+
+function delTrade(id) {
+  if (!confirm('この記録を削除しますか？')) return;
+  trades = trades.filter(t => t.id !== id);
+  save(trades); toast('削除しました'); render();
+}
+
+// ═══════════════ PRICES + DIVIDENDS (Flask → yfinance) ═══
+function cprice(t) {
+  if (!t) return 0;
+  if (t.asset_class === '投信') return t.manual_price || t.buy_price || 0;
+  return prices[t.ticker]?.price || 0;
+}
+function getDivYield(ticker)   { return divData[ticker]?.yield || 0; }
+function getDivPerShare(ticker){ return divData[ticker]?.rate  || 0; }
+
+async function refreshPrices() {
+  const tickers = [...new Set(
+    trades.filter(t => t.status === 'OPEN' && t.asset_class === '株' && t.ticker)
+          .map(t => t.ticker)
+  )];
+  if (!tickers.length) { toast('⚠️ 保有株なし'); return; }
+  toast(`📡 ${tickers.length}銘柄を取得中... (yfinance)`);
+  const stEl = document.getElementById('dvFetchStatus');
+  if (stEl) stEl.textContent = '取得中...';
+  try {
+    // Flask が yfinance で直接取得 — CORSなし
+    const [pr, dv] = await Promise.all([
+      api('/api/prices',    { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({tickers}) }),
+      api('/api/dividends', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({tickers}) }),
+    ]);
+    prices  = pr;
+    divData = dv;
+    savePrices(prices); saveDivs(divData);
+    // 銘柄名を自動補完
+    trades.forEach(t => {
+      if ((!t.name || t.name === t.ticker) && dv[t.ticker]?.name)
+        t.name = dv[t.ticker].name;
+    });
+    save(trades);
+    renderPortfolio(); renderList(); renderDividend();
+    const now = new Date().toLocaleTimeString('ja-JP');
+    if (stEl) stEl.textContent = `最終更新: ${now}`;
+    toast('✓ 株価・配当を更新しました');
+  } catch(e) {
+    toast('❌ 取得エラー: ' + e.message);
+    if (stEl) stEl.textContent = 'エラー: ' + e.message;
+  }
+}
+async function fetchAllDividends() { await refreshPrices(); }
+
+
+// ═══════════════ DIVIDEND TAB ═══════════════
+function renderDividend() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  const open = trades.filter(t => t.status === 'OPEN' && t.asset_class === '株' && t.ticker);
+  // 同一銘柄をまとめる
+  const rows = open.map(t => {
+    const cp = cprice(t) || t.eval_price || t.buy_price || 0;
+    const dv = divData[t.ticker] || {};
+    const perShare = dv.rate || 0;
+    const annual = perShare * t.shares;
+    const taxFree = t.account_type === 'NISA成長' || t.account_type === 'NISA積立' || t.account_type === 'iDeCo';
+    const after = annual * (taxFree ? 1 : (1 - 0.20315));
+    return { t, cp, dv, perShare, annual, after, mkt: cp * t.shares, has: !!divData[t.ticker] };
+  });
+  const totAnnual = rows.reduce((a, r) => a + r.annual, 0);
+  const totAfter  = rows.reduce((a, r) => a + r.after, 0);
+  const totMkt    = rows.reduce((a, r) => a + r.mkt, 0);
+  set('dv-annual', '¥' + fmt(Math.round(totAnnual)));
+  set('dv-after-tax', '¥' + fmt(Math.round(totAfter)));
+  set('dv-monthly', '¥' + fmt(Math.round(totAfter / 12)));
+  set('dv-avg-yield', totMkt > 0 ? (totAnnual / totMkt * 100).toFixed(2) + '%' : '—');
+  set('dv-fetched', `${rows.filter(r => r.has).length} / ${rows.length}`);
+
+  const tb = document.getElementById('dvTableBody');
+  if (tb) tb.innerHTML = rows.map(r => `<tr>
+    <td><span class="ticker-tag">${r.t.ticker}</span></td><td>${r.t.name || ''}</td><td>${accBadge(r.t.account_type)}</td>
+    <td>${fmt(r.t.shares)}</td><td>${r.cp ? '¥' + fmt(r.cp) : '—'}</td><td>${r.mkt ? '¥' + fmt(Math.round(r.mkt)) : '—'}</td>
+    <td>${r.dv.yield ? (r.dv.yield * 100).toFixed(2) + '%' : '—'}</td><td>${r.perShare ? '¥' + fmt(Math.round(r.perShare * 10) / 10) : '—'}</td>
+    <td>¥${fmt(Math.round(r.annual))}</td><td>¥${fmt(Math.round(r.after))}</td>
+    <td>${r.has ? '✓' : '未取得'}</td></tr>`).join('') || '<tr><td colspan="11" style="color:var(--muted)">保有株がありません</td></tr>';
+
+  // ランキング（銘柄単位で合算）
+  const byT = {};
+  rows.forEach(r => { byT[r.t.ticker] = byT[r.t.ticker] || { name: r.t.name || r.t.ticker, annual: 0, y: r.dv.yield || 0 };
+                      byT[r.t.ticker].annual += r.annual; });
+  const rank = Object.entries(byT).sort((a, b) => b[1].annual - a[1].annual);
+  const rk = document.getElementById('dvRanking');
+  if (rk) rk.innerHTML = rank.slice(0, 10).map(([tk, v], i) =>
+    `<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--border);font-size:.8rem;">
+      <span>${i + 1}. ${tk} <span style="color:var(--muted)">${v.name}</span></span><span>¥${fmt(Math.round(v.annual))}</span></div>`).join('')
+    || '<div style="color:var(--muted);font-size:.8rem;">「配当データ＋株価を一括取得」を押してください</div>';
+
+  // 四半期別
+  const q = [0, 0, 0, 0];
+  rows.forEach(r => (r.dv.events || []).forEach(e => { q[Math.floor((e.month - 1) / 3)] += e.amount * r.t.shares; }));
+  const qd = document.getElementById('dvQuarterDetail');
+  if (qd) qd.textContent = q.some(v => v > 0) ? `Q1 ¥${fmt(Math.round(q[0]))} / Q2 ¥${fmt(Math.round(q[1]))} / Q3 ¥${fmt(Math.round(q[2]))} / Q4 ¥${fmt(Math.round(q[3]))}（直近12か月の実績月ベース・税引前）` : '';
+
+  const mk = (id, cfg) => {
+    const c = document.getElementById(id); if (!c || typeof Chart === 'undefined') return;
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart(c, cfg);
+  };
+  const axis = { ticks: { color: '#6b7280' }, grid: { color: 'rgba(255,255,255,0.04)' } };
+  mk('cDvQuarter', { type: 'bar', data: { labels: ['1-3月', '4-6月', '7-9月', '10-12月'],
+    datasets: [{ data: q.map(Math.round), backgroundColor: '#e8c547' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: axis, y: axis } } });
+  const top = rank.slice(0, 12);
+  mk('cDvYield', { type: 'bar', data: { labels: top.map(([k]) => k),
+    datasets: [{ data: top.map(([, v]) => +(v.y * 100).toFixed(2)), backgroundColor: '#3b82f6' }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: axis, y: axis } } });
+  mk('cDvAmount', { type: 'bar', data: { labels: top.map(([k]) => k),
+    datasets: [{ data: top.map(([, v]) => Math.round(v.annual)), backgroundColor: '#22c55e' }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: axis, y: axis } } });
+}
+
+// ═══════════════ FUTURE SIM ═══════════════
+function updLbl(rangeId, lblId) {
+  document.getElementById(lblId).textContent = parseFloat(document.getElementById(rangeId).value).toFixed(1) + '%';
+}
+function fmtMan(v) {
+  const n = parseInt(v);
+  if (n >= 1e8) return (n/1e8).toFixed(1) + '億円';
+  if (n >= 1e4) return Math.round(n/1e4) + '万円';
+  return n.toLocaleString() + '円';
+}
+
+function syncSimFromPortfolio() {
+  const open = trades.filter(t => t.status === 'OPEN');
+  let total = 0, nisa = 0, ideco = 0;
+  open.forEach(t => {
+    const cp = cprice(t) || t.buy_price || 0;
+    const val = cp * t.shares;
+    if (t.account_type === 'iDeCo') ideco += val;
+    else if (t.account_type === 'NISA成長' || t.account_type === 'NISA積立') nisa += val;
+    else total += val;
+  });
+  document.getElementById('sf_stock').value = Math.round(total);
+  document.getElementById('sf_nisa_now').value = Math.round(nisa);
+  document.getElementById('sf_ideco_now').value = Math.round(ideco);
+  toast('✓ 現在の評価額を同期しました');
+  runSim();
+}
+
+function autoSimBase() { /* called from render(), triggers syncSim silently */ }
+
+let simChart = null;
+let simSeriesVisible = { '特定': true, 'NISA成長': true, 'NISA積立': true, 'iDeCo': true, '現金': true };
+
+function toggleSeries(btn) {
+  const s = btn.dataset.s;
+  simSeriesVisible[s] = !simSeriesVisible[s];
+  btn.classList.toggle('active', simSeriesVisible[s]);
+  runSim();
+}
+
+function runSim() {
+  const sf_stock = document.getElementById('sf_stock');
+  if (!sf_stock) return; // tab not rendered yet
+
+  const stock0   = parseFloat(sf_stock.value) || 0;
+  const nisaNow  = parseFloat(document.getElementById('sf_nisa_now').value) || 0;
+  const idecoNow = parseFloat(document.getElementById('sf_ideco_now').value) || 0;
+  const cash0    = parseFloat(document.getElementById('sf_cash').value) || 0;
+  const yrs      = parseInt(document.getElementById('sim_yrs').value) || 30;
+  const scen     = document.getElementById('hScen').value;
+
+  const rToku  = parseFloat(document.getElementById('r_toku').value)   / 100;
+  const rNisaG = parseFloat(document.getElementById('r_nisa_g').value) / 100;
+  const rNisaT = parseFloat(document.getElementById('r_nisa_t').value) / 100;
+  const rIdeco = parseFloat(document.getElementById('r_ideco').value)  / 100;
+
+  const nisaMon  = parseFloat(document.getElementById('nisa_monthly').value) || 0;
+  const nisaUsed = parseFloat(document.getElementById('nisa_used').value) || 0;
+  const NISA_ACC_CAP = 6000000; // 積立枠600万上限（超えたら積立停止・永久）
+
+  const idecoMon = parseFloat(document.getElementById('ideco_monthly').value) || 0;
+  const idecoYrs = parseInt(document.getElementById('ideco_years').value) || 10;
+
+  const crashCyc  = parseInt(document.getElementById('crash_cyc').value) || 6;
+  const crashRate = parseFloat(document.getElementById('crash_rate').value) / 100;
+  const wdAnn     = parseFloat(document.getElementById('wd_ann').value) || 0;
+  const wdBig     = parseFloat(document.getElementById('wd_big').value) || 0;
+
+  const TAX = 0.20315;
+  const offsets = { high: 0.02, mid: 0, low: -0.02 };
+  const scenList = scen === 'all' ? ['high','mid','low'] : [scen];
+
+  function simulate(offset) {
+    let toku  = stock0;
+    let nisaG = nisaNow * 0.5;
+    let nisaT = nisaNow * 0.5;
+    let ideco = idecoNow;
+    let cash  = cash0;
+    let nisaAcc = nisaUsed;
+    let nisaCapReached = nisaAcc >= NISA_ACC_CAP; // 上限既達フラグ
+    let idecoReceived = false;
+    const rows = [], events = [];
+    let totalGain = 0, peak = toku + nisaG + nisaT + ideco + cash;
+
+    // 配当利回り（現在のdivDataから加重平均を計算）
+    const openTrades = trades.filter(t => t.status === 'OPEN' && t.asset_class === '株');
+    let divWeightedYield = 0, divTotalMkt = 0;
+    openTrades.forEach(t => {
+      const cp = prices[t.ticker]?.price || t.buy_price || 0;
+      const mkt = cp * t.shares;
+      const dy = divData[t.ticker]?.yield || 0;
+      divWeightedYield += mkt * dy;
+      divTotalMkt += mkt;
+    });
+    const avgDivYield = divTotalMkt > 0 ? divWeightedYield / divTotalMkt : 0.02;
+
+    for (let y = 0; y <= yrs; y++) {
+      if (y > 0) {
+        // 1. 運用益（複利）
+        const gToku  = toku  * Math.max(0, rToku  + offset);
+        const gNisaG = nisaG * Math.max(0, rNisaG + offset);
+        const gNisaT = nisaT * Math.max(0, rNisaT + offset);
+        const gIdeco = ideco * Math.max(0, rIdeco + offset);
+        const taxToku = Math.max(0, gToku * TAX);
+        toku  += gToku - taxToku;
+        nisaG += gNisaG;
+        nisaT += gNisaT;
+        ideco += gIdeco;
+        totalGain += gToku - taxToku + gNisaG + gNisaT + gIdeco;
+
+        // 2. 配当（自動再投資）
+        // 特定口座の配当→税引後を特定口座に再投資
+        const divToku  = toku  * avgDivYield;
+        const divNisaG = nisaG * avgDivYield;
+        const divNisaT = nisaT * avgDivYield;
+        toku  += divToku  * (1 - TAX); // 特定口座は課税
+        nisaG += divNisaG;              // NISA非課税
+        nisaT += divNisaT;              // NISA非課税
+        totalGain += divToku * (1 - TAX) + divNisaG + divNisaT;
+
+        // 3. NISA積立（上限600万まで・超えたら永久停止）
+        if (!nisaCapReached) {
+          const addable = Math.min(nisaMon * 12, NISA_ACC_CAP - nisaAcc);
+          nisaT += addable;
+          nisaAcc += addable;
+          if (nisaAcc >= NISA_ACC_CAP) {
+            nisaCapReached = true; // 以後永久に積立しない
+            events.push({ y, type:'ev-nisa', text:`${y}年目: NISA積立枠 600万円到達 — 以後積立停止` });
+          }
+        }
+
+        // 4. iDeCo拠出（設定年数まで）
+        if (y <= idecoYrs) ideco += idecoMon * 12;
+
+        // 5. iDeCo受取（10年後）
+        if (y === 10 && !idecoReceived) {
+          idecoReceived = true;
+          const recv = ideco;
+          // 退職所得控除考慮（勤続年数相当で概算。ここでは控除後を80%として計算）
+          cash += recv * 0.80;
+          ideco = 0;
+          events.push({ y, type:'ev-ideco', text:`10年目: iDeCo受取 ¥${fmtMan(recv)}（税引後概算 ¥${fmtMan(recv*0.8)}）` });
+        }
+
+        // 6. 暴落
+        if (crashCyc > 0 && y % crashCyc === 0) {
+          const loss = (toku + nisaG + nisaT) * crashRate;
+          toku  *= (1 - crashRate);
+          nisaG *= (1 - crashRate);
+          nisaT *= (1 - crashRate);
+          events.push({ y, type:'crash', text:`${y}年目: 市場暴落 −${(crashRate*100).toFixed(0)}%  損失 ¥${fmtMan(loss)}` });
+        }
+
+        // 7. 定期引き出し（5年目〜）
+        if (y >= 5 && wdAnn > 0) {
+          if (toku >= wdAnn) toku -= wdAnn;
+          else { const r2 = wdAnn - toku; toku = 0; cash -= r2; }
+        }
+        // 大型出費（5年おき）
+        if (y % 5 === 0 && y > 0 && wdBig > 0) {
+          if (toku >= wdBig) toku -= wdBig;
+          else { const r2 = wdBig - toku; toku = 0; cash -= r2; }
+          events.push({ y, type:'ev-wd', text:`${y}年目: 大型出費 ¥${fmtMan(wdBig)}` });
+        }
+      }
+
+      const total = Math.max(0,toku)+Math.max(0,nisaG)+Math.max(0,nisaT)+Math.max(0,ideco)+Math.max(0,cash);
+      if (total > peak) peak = total;
+      rows.push({ y, toku:Math.round(toku), nisaG:Math.round(nisaG), nisaT:Math.round(nisaT), ideco:Math.round(ideco), cash:Math.round(cash), total:Math.round(total) });
+    }
+    return { rows, events, totalGain:Math.round(totalGain), peak:Math.round(peak) };
+  }
+
+  const results = {};
+  scenList.forEach(s => { results[s] = simulate(offsets[s]); });
+  const main = results[scen === 'all' ? 'mid' : scen];
+  const endYr = main.rows[yrs];
+
+  document.getElementById('sf-total').textContent = '¥' + fmt(endYr.total);
+  document.getElementById('sf-peak').textContent  = '¥' + fmt(main.peak);
+  document.getElementById('sf-gain').textContent  = '¥' + fmt(main.totalGain);
+  const row10 = main.rows[Math.min(10, yrs)];
+  document.getElementById('sf-ideco').textContent = row10 ? '¥' + fmt(Math.round((idecoNow + idecoMon*12*Math.min(10,idecoYrs)) * Math.pow(1+rIdeco, Math.min(10,yrs)))) : '—';
+  const nisaEv = main.events.find(e => e.type === 'ev-nisa');
+  document.getElementById('sf-nisalim').textContent = nisaEv ? nisaEv.y + '年目' : '期間内到達なし';
+
+  // ── グラフ ──
+  const labels = main.rows.map(r => r.y + '年');
+  const C = { '特定':'232,197,71', 'NISA成長':'168,85,247', 'NISA積立':'59,130,246', 'iDeCo':'34,197,94', '現金':'148,163,184' };
+  let datasets = [];
+  if (scen === 'all') {
+    const sc = { high:'#22c55e', mid:'#e8c547', low:'#ef4444' };
+    const sl = { high:'楽観', mid:'中立', low:'保守' };
+    ['high','mid','low'].forEach(s => datasets.push({
+      label:sl[s], data:results[s].rows.map(r=>r.total),
+      borderColor:sc[s], backgroundColor:'transparent', borderWidth:2.5, tension:.4, pointRadius:0, fill:false
+    }));
+  } else {
+    [['現金','現金'],['iDeCo','iDeCo'],['NISA積立','NISA積立'],['NISA成長','NISA成長'],['特定','特定口座']].forEach(([key,label]) => {
+      datasets.push({
+        label, fill:true, stack:'stack0', tension:.3, pointRadius:0, borderWidth:2,
+        borderColor:`rgba(${C[key]},1)`, backgroundColor:`rgba(${C[key]},.22)`,
+        data: main.rows.map(r => Math.max(0, key==='現金'?r.cash:key==='iDeCo'?r.ideco:key==='NISA積立'?r.nisaT:key==='NISA成長'?r.nisaG:r.toku)),
+        hidden: !simSeriesVisible[key]
+      });
+    });
+  }
+
+  const ctx = document.getElementById('cSimMain').getContext('2d');
+  if (simChart) simChart.destroy();
+  simChart = new Chart(ctx, {
+    type:'line', data:{ labels, datasets },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:10},boxWidth:10,padding:8}},
+        tooltip:{callbacks:{label:c=>c.dataset.label+': ¥'+fmt(Math.round(c.raw))}} },
+      scales:{
+        y:{ stacked:scen!=='all', grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#6b7280',callback:v=>v>=1e8?(v/1e8).toFixed(1)+'億':v>=1e4?Math.round(v/1e4)+'万':v} },
+        x:{ grid:{display:false}, ticks:{color:'#6b7280',maxTicksLimit:11} }
+      }
+    }
+  });
+
+  // ── イベント ──
+  const evEl = document.getElementById('sfEvents');
+  const allEv = [...new Map(main.events.map(e=>[e.text,e])).values()].slice(0,12);
+  evEl.innerHTML = allEv.length ? allEv.map(e=>`<div class="event-ev ${e.type}">${e.text}</div>`).join('') : '<div style="color:var(--muted);font-size:.8rem;">イベントなし</div>';
+
+  // ── 年次テーブル ──
+  const evMap = {};
+  main.events.forEach(e => { evMap[e.y] = (evMap[e.y]||'') + (evMap[e.y]?' / ':'') + e.text.split(':').slice(1).join(':').trim(); });
+  document.getElementById('sfTableBody').innerHTML = main.rows.map(r => `<tr>
+    <td style="font-weight:700">${r.y}年</td>
+    <td class="${r.toku>0?'':'dim'}">¥${fmt(Math.round(r.toku/1e4))}万</td>
+    <td class="${r.nisaG>0?'':'dim'}">¥${fmt(Math.round(r.nisaG/1e4))}万</td>
+    <td class="${r.nisaT>0?'':'dim'}">¥${fmt(Math.round(r.nisaT/1e4))}万</td>
+    <td class="${r.ideco>0?'':'dim'}">¥${fmt(Math.round(r.ideco/1e4))}万</td>
+    <td class="${r.cash>0?'':'dim'}">¥${fmt(Math.round(r.cash/1e4))}万</td>
+    <td style="font-weight:700;color:var(--accent)">¥${fmt(Math.round(r.total/1e4))}万</td>
+    <td style="font-size:.7rem;color:var(--muted)">${evMap[r.y]||''}</td>
+  </tr>`).join('');
+}
+
+// ═══════════════ PIE ═══════════════
+const PIE_COLORS = ['#e8c547','#22c55e','#3b82f6','#a855f7','#f97316','#06b6d4','#ec4899','#84cc16'];
+
+function groupBy(arr, key, fn) {
+  const m = {};
+  arr.forEach(t => { const k = t[key]||'その他'; m[k] = (m[k]||0) + (fn(t)||0); });
+  return m;
+}
+
+function pie(id, dataMap) {
+  const ctx = document.getElementById(id).getContext('2d');
+  if (charts[id]) charts[id].destroy();
+  const labels = Object.keys(dataMap), vals = Object.values(dataMap);
+  charts[id] = new Chart(ctx, {
+    type:'doughnut', data:{labels, datasets:[{data:vals,backgroundColor:PIE_COLORS,borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{size:10},boxWidth:9,padding:7}},
+        tooltip:{callbacks:{label:c=>'¥'+fmt(Math.round(c.raw))}}}}
+  });
+}
+
+// ═══════════════ EXCEL EXPORT ═══════════════
+function exportExcel() {
+  if (!trades.length) { toast('⚠️ データがありません'); return; }
+  const cols = ['id','ticker','name','broker','account_type','asset_class','action','strategy',
+    'shares','buy_price','eval_price','tax_price','buy_date',
+    'sell_price','sell_date','sell_reason','buy_reason','manual_price','status'];
+  const rows = [cols, ...trades.map(t => cols.map(c => t[c] ?? ''))];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = cols.map(() => ({wch:14}));
+  XLSX.utils.book_append_sheet(wb, ws, '取引記録');
+  XLSX.writeFile(wb, `株管理_${today()}.xlsx`);
+  toast('✓ Excelに出力しました');
+}
+
+
+function importExcel(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+      const numCols = ['id','shares','buy_price','eval_price','tax_price','sell_price','manual_price'];
+      const arr = rows.map((r, i) => {
+        const o = { ...r };
+        numCols.forEach(c => { o[c] = (o[c] === '' || o[c] == null) ? null : parseFloat(o[c]); });
+        o.ticker = String(o.ticker || '').trim();
+        if (!o.id) o.id = i + 1;
+        if (!o.status) o.status = o.sell_date ? 'CLOSED' : 'OPEN';
+        return o;
+      }).filter(o => o.ticker);
+      if (!arr.length) { toast('⚠️ 取り込めるデータがありません'); return; }
+      if (!confirm(`${arr.length}件で現在のデータを置き換えます。よろしいですか？`)) return;
+      trades = arr; save(trades); render(); toast(`✓ ${arr.length}件を読み込みました`);
+    } catch (err) { toast('❌ 読込エラー: ' + err.message); }
+    ev.target.value = '';
+  };
+  rd.readAsArrayBuffer(f);
+}
+
+// ═══════════════ HELPERS ═══════════════
+function fmt(n) {
+  if (n == null || isNaN(n)) return '—';
+  return Number(n).toLocaleString('ja-JP');
+}
+
+function accBadge(a) {
+  const cls = a==='NISA成長'||a==='NISA積立'?'b-nisa':a==='iDeCo'?'b-ideco':'b-toku';
+  return `<span class="badge ${cls}">${a||'—'}</span>`;
+}
+
+function selAcc(el, section) {
+  const bar = section==='pf'?'pfAccBar':'lstAccBar';
+  document.querySelectorAll(`#${bar} .chip`).forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  if (section==='pf') { pfAcc=el.dataset.a; renderPortfolio(); }
+  else { lstAcc=el.dataset.a; renderList(); }
+}
+
+function setStatus(s) {
+  lstStatus = s;
+  document.getElementById('stOpen').classList.toggle('active', s==='OPEN');
+  document.getElementById('stClosed').classList.toggle('active', s==='CLOSED');
+  renderList();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('content-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='portfolio') renderPortfolio();
+  if (name==='list') renderList();
+  if (name==='dividend') renderDividend();
+  if (name==='future') { runSim(); }
+}
+
+function openM(id) { document.getElementById(id).classList.add('open'); }
+function closeM(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click', e=>{ if(e.target===el) el.classList.remove('open'); });
+});
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
